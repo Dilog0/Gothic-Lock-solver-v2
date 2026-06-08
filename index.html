@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gothic Lock Solver</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkdvdGhpYyBMb2NrIFNvbHZlciIsCiAgInNob3J0X25hbWUiOiAiTG9jayBTb2x2ZXIiLAogICJzdGFydF91cmwiOiAiLi9pbmRleC5odG1sIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMDAwMDAwIiwKICAidGhlbWVfY29sb3IiOiAiIzAwMDAwMCIKfQ==">
+
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            background: #000000; 
+            color: #e0e0e0; 
+            font-family: monospace; 
+            padding: 10px; 
+            margin: 0; 
+            user-select: none;
+        }
+        h1 { 
+            font-size: 18px; 
+            color: #ff3333; 
+            text-align: center; 
+            margin: 5px 0 15px 0; 
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px rgba(255, 51, 51, 0.5);
+        }
+        .panel { 
+            background: #120202; 
+            border: 1px solid #4a0808; 
+            border-radius: 8px; 
+            padding: 12px; 
+            margin-bottom: 12px; 
+        }
+        .section-title { 
+            font-size: 11px; 
+            font-weight: bold; 
+            margin-bottom: 8px; 
+            letter-spacing: 0.5px;
+        }
+        .row { 
+            display: flex; 
+            align-items: center; 
+            gap: 4px; 
+            margin-bottom: 6px; 
+            background: #050000; 
+            padding: 4px 6px; 
+            border-radius: 6px; 
+            border: 1px solid #260505;
+        }
+        .label { 
+            font-size: 10px; 
+            color: #888; 
+            width: 55px; 
+            flex-shrink: 0; 
+        }
+        .circle-container { 
+            display: flex; 
+            gap: 2px; 
+            flex: 1; 
+            justify-content: space-between; 
+        }
+        .circle { 
+            width: 26px; 
+            height: 26px; 
+            border-radius: 50%; 
+            border: 1px solid #330a0a; 
+            background: #1a0505; 
+            color: #777; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 11px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            user-select: none;
+        }
+        
+        .circle.active { background: #ff3333; border-color: #ff6666; color: #000000; }
+        .circle.active.at-goal { background: #ffd700; border-color: #fff; color: #000000; }
+        .circle.is-target { border: 1px dashed #ffd700; color: #ffd700; }
+
+        .circle.rule-none { background: #0a0202; color: #441111; border-color: #220505; }
+        .circle.rule-gleich { background: #ff3333; color: #000000; border-color: #ff6666; }
+        .circle.rule-entgegen { background: #800000; color: #ffffff; border-color: #b30000; }
+        .circle.self-block { background: #000000; color: #330000; border-color: transparent; cursor: not-allowed; }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 5px;
+            background: #1a0505;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #4a0808;
+        }
+        .btn {
+            background: #ff3333;
+            color: #000;
+            border: none;
+            padding: 6px 12px;
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn:disabled {
+            background: #441111;
+            color: #777;
+            cursor: not-allowed;
+        }
+        .slider-speed {
+            flex: 1;
+            accent-color: #ff3333;
+        }
+
+        .save-input {
+            background: #000;
+            border: 1px solid #4a0808;
+            color: #fff;
+            padding: 6px;
+            font-family: monospace;
+            font-size: 11px;
+            flex: 1;
+            border-radius: 4px;
+        }
+        .save-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #050000;
+            border: 1px solid #260505;
+            padding: 8px;
+            margin-top: 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 11px;
+            margin-left: 4px;
+        }
+
+        .result-box { 
+            background: #050000; 
+            border: 1px solid #330a0a; 
+            border-radius: 6px; 
+            padding: 10px; 
+            height: 220px; 
+            overflow-y: auto; 
+        }
+        
+        .step { 
+            margin-bottom: 6px; 
+            padding: 6px; 
+            border-bottom: 1px solid #220505; 
+            font-size: 11px; 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #080101;
+            border-radius: 4px;
+        }
+        .step.playing {
+            background: rgba(255, 51, 51, 0.15);
+            border-left: 4px solid #ff3333;
+        }
+        .step-num { 
+            color: #666; 
+            font-weight: bold; 
+            width: 45px; 
+            flex-shrink: 0;
+        }
+        .step-target { 
+            color: #ff3333; 
+            font-weight: bold; 
+            font-size: 16px; 
+            flex: 1;
+            text-align: center; 
+            border-left: 1px solid #330d0d;
+        }
+        .step-action { 
+            color: #ffd700; 
+            font-weight: bold; 
+            font-size: 14px;
+            background: #2a0000;
+            padding: 2px 10px;
+            border-radius: 4px;
+            border: 1px solid #ff3333;
+            width: 34px;
+            text-align: center;
+        }
+        
+        .success-box { 
+            color: #ffd700; 
+            font-weight: bold; 
+            font-size: 13px; 
+            text-align: center; 
+            border: 1px dashed #ffd700; 
+            padding: 8px; 
+            border-radius: 6px; 
+            background: rgba(255, 215, 0, 0.05); 
+            margin-bottom: 10px;
+        }
+        .no-solution { color: #ff3333; font-style: italic; font-size: 11px; }
+        
+        .legend {
+            font-size: 9px;
+            color: #888;
+            margin-top: 6px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>GOTHIC LOCK SOLVER</h1>
+
+    <div class="panel">
+        <div class="section-title" style="color: #ff3333;">ANZAHL ROWS WÄHLEN (3-7)</div>
+        <div class="row" style="border:none; background:transparent; padding:0;">
+            <div class="circle-container" id="slider-count-area"></div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="section-title" style="color: #ff3333;">STARTPOSITIONEN EINSTELLEN (1-7)</div>
+        <div id="pos-area"></div>
+    </div>
+
+    <div class="panel">
+        <div class="section-title" style="color: #ff3333;">KOPPLUNGS-MATRIX</div>
+        <div id="matrix-area"></div>
+        <div class="legend">
+            ⚪ = Keine Kopplung | 🔴 [+] = Gleiche Richtung | 🟤 [-] = Gegenrichtung
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="section-title" style="color: #ffd700;">VISUELLER LÖSUNGSWEG (A = RECHTS / D = LINKS)</div>
+        <div id="status-box"></div>
+        <div class="result-box" id="output"></div>
+        
+        <div id="playback-panel">
+            <div class="controls-row">
+                <button class="btn" id="play-btn" onclick="startPlayback()">Ablauf starten</button>
+                <span style="font-size:10px; color:#aaa;">Tempo:</span>
+                <input type="range" class="slider-speed" id="speed-range" min="400" max="4000" value="2000" step="100">
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="section-title" style="color: #ffd700;">RÄTSEL SPEICHERN / LADEN</div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <input type="text" id="save-name-input" class="save-input" placeholder="Rätsel-Name eingeben...">
+            <button class="btn" onclick="saveCurrentPuzzle()">Speichern</button>
+        </div>
+        <div id="saved-puzzles-list"></div>
+    </div>
+
+<script>
+    // Offline Service-Worker Registrierung direkt im Script
+    if ('serviceWorker' in navigator) {
+        const swCode = `
+            self.addEventListener('install', e => e.waitUntil(caches.open('gothic-v1').then(c => c.addAll(['./index.html']))));
+            self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+        `;
+        const blob = new Blob([swCode], {type: 'application/javascript'});
+        navigator.serviceWorker.register(URL.createObjectURL(blob));
+    }
+
+    let numSliders = 6; 
+    const globalGoal = 4; 
+
+    let positions = [];
+    let initialPositions = [];
+    let ruleMatrix = Array.from({length: 8}, () => new Array(8).fill(0));
+
+    let currentSolutionPath = [];
+    let isPlaying = false;
+
+    function initApp() {
+        let default6 = [
+            [0, 0, 0, 0, 0, 1],
+            [0, 0, 2, 1, 0, 0],
+            [0, 0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 0, 1],
+            [1, 0, 0, 2, 0, 0],
+            [1, 2, 0, 0, 0, 0]
+        ];
+        for(let i=0; i<6; i++) {
+            for(let j=0; j<6; j++) {
+                ruleMatrix[i][j] = default6[i][j];
+            }
+        }
+        setupPositions();
+        renderSliderCountSelection();
+        renderAll();
+        renderSavedPuzzles();
+    }
+
+    function setupPositions() {
+        positions = [];
+        let defaults = [1, 6, 1, 5, 5, 6, 4];
+        for(let i=0; i<numSliders; i++) {
+            positions.push(defaults[i] || 4);
+        }
+        initialPositions = [...positions];
+    }
+
+    function changeSliderCount(count) {
+        if (isPlaying) return;
+        numSliders = count;
+        setupPositions();
+        renderSliderCountSelection();
+        renderAll();
+    }
+
+    function renderSliderCountSelection() {
+        let html = '';
+        for(let c = 3; c <= 7; c++) {
+            let cls = 'circle';
+            if(c === numSliders) cls += ' active';
+            html += `<div class="${cls}" style="width:35px; height:35px;" onclick="changeSliderCount(${c})">${c}</div>`;
+        }
+        document.getElementById('slider-count-area').innerHTML = html;
+    }
+
+    function renderAll() {
+        renderPositions();
+        renderMatrix();
+        solve();
+    }
+
+    function renderPositions() {
+        let html = '';
+        for (let i = 0; i < numSliders; i++) {
+            html += `<div class="row"><div class="label">Row ${i+1}</div><div class="circle-container">`;
+            for (let v = 1; v <= 7; v++) {
+                let cls = 'circle';
+                if (v === positions[i]) cls += ' active';
+                if (v === positions[i] && v === globalGoal) cls += ' at-goal';
+                if (globalGoal === v && v !== positions[i]) cls += ' is-target';
+                html += `<div class="${cls}" onclick="handlePosClick(${i},${v})">${v}</div>`;
+            }
+            html += `</div></div>`;
+        }
+        document.getElementById('pos-area').innerHTML = html;
+    }
+
+    function handlePosClick(i, v) {
+        if (isPlaying) return; 
+        positions[i] = v;
+        initialPositions = [...positions]; 
+        renderAll();
+    }
+
+    function renderMatrix() {
+        let html = '';
+        for (let i = 0; i < numSliders; i++) {
+            html += `<div class="row"><div class="label" style="color:#ff3333;">Row ${i+1}</div><div class="circle-container">`;
+            for (let j = 0; j < numSliders; j++) {
+                if (i === j) {
+                    html += `<div class="circle self-block">\u2215</div>`;
+                } else {
+                    let state = ruleMatrix[i][j];
+                    let cls = 'circle ';
+                    let txt = '';
+                    if (state === 0) { cls += 'rule-none'; txt = '\u25CB'; }
+                    if (state === 1) { cls += 'rule-gleich'; txt = '+'; }
+                    if (state === 2) { cls += 'rule-entgegen'; txt = '-'; }
+                    html += `<div class="${cls}" onclick="handleMatrixClick(${i},${j})">${txt}</div>`;
+                }
+            }
+            html += `</div></div>`;
+        }
+        document.getElementById('matrix-area').innerHTML = html;
+    }
+
+    function handleMatrixClick(i, j) {
+        if (isPlaying) return;
+        ruleMatrix[i][j] = (ruleMatrix[i][j] + 1) % 3;
+        renderAll();
+    }
+
+    function simulateMove(state, startIdx, initialDir) {
+        let nextState = [...state];
+        let deltas = new Array(numSliders).fill(0);
+        deltas[startIdx] = initialDir;
+
+        for (let v = 0; v < numSliders; v++) {
+            if (startIdx === v) continue;
+            let type = ruleMatrix[startIdx][v];
+            if (type === 1) deltas[v] = initialDir;
+            else if (type === 2) deltas[v] = -initialDir;
+        }
+
+        for (let i = 0; i < numSliders; i++) {
+            if (deltas[i] !== 0) {
+                let targetPos = nextState[i] + deltas[i];
+                if (targetPos < 1 || targetPos > 7) return null; 
+                nextState[i] = targetPos;
+            }
+        }
+        return nextState;
+    }
+
+    function solve() {
+        const out = document.getElementById('output');
+        const statusBox = document.getElementById('status-box');
+        const playBtn = document.getElementById('play-btn');
+        
+        if (initialPositions.every(v => v === globalGoal)) {
+            out.innerHTML = `<div class="success-box">🎉 Alle Rows stehen bereits auf Position ${globalGoal}!</div>`;
+            statusBox.innerHTML = '';
+            currentSolutionPath = [];
+            playBtn.disabled = true;
+            return;
+        }
+
+        let queue = [initialPositions];
+        let visited = new Map();
+        visited.set(initialPositions.join(','), { parent: null, move: null });
+        
+        let foundKey = null;
+        let maxIterations = 150000; 
+
+        while (queue.length > 0 && maxIterations-- > 0) {
+            let curr = queue.shift();
+            let currKey = curr.join(',');
+
+            if (curr.every(v => v === globalGoal)) {
+                foundKey = currKey;
+                break;
+            }
+
+            for (let s = 0; s < numSliders; s++) {
+                for (let d of [-1, 1]) { 
+                    let next = simulateMove(curr, s, d);
+                    if (next !== null) {
+                        let nKey = next.join(',');
+                        if (!visited.has(nKey)) {
+                            visited.set(nKey, {
+                                parent: currKey,
+                                move: { slider: s + 1, keycode: d === 1 ? 'A' : 'D' }
+                            });
+                            queue.push(next);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (foundKey) {
+            let path = [];
+            let c = foundKey;
+            while (c !== null) {
+                let node = visited.get(c);
+                if (node && node.move) path.unshift({ m: node.move, s: c.split(',') });
+                c = node ? node.parent : null;
+            }
+
+            currentSolutionPath = path;
+            playBtn.disabled = false;
+            statusBox.innerHTML = `<div class="success-box">Gelöst in ${path.length} Schritten!</div>`;
+            renderSolutionList(-1);
+        } else {
+            currentSolutionPath = [];
+            playBtn.disabled = true;
+            statusBox.innerHTML = '';
+            out.innerHTML = `<div class="no-solution">⚠️ Keine Lösung möglich!<br><br><small style="color:#552222;">Wandkollision blockiert alle Pfade.</small></div>`;
+        }
+    }
+
+    function renderSolutionList(highlightIdx) {
+        const out = document.getElementById('output');
+        let h = '';
+        
+        currentSolutionPath.forEach((st, idx) => {
+            let cls = (idx === highlightIdx) ? "step playing" : "step";
+            h += `<div class="${cls}" id="step-card-${idx}">
+                    <div class="step-num">${idx+1}.</div>
+                    <div class="step-target">${st.m.slider}</div>
+                    <div class="step-action">${st.m.keycode}</div>
+                  </div>`;
+        });
+        out.innerHTML = h;
+
+        if(highlightIdx >= 0) {
+            let el = document.getElementById(`step-card-${highlightIdx}`);
+            if(el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }
+
+    function startPlayback() {
+        if (isPlaying || currentSolutionPath.length === 0) return;
+        
+        isPlaying = true;
+        document.getElementById('play-btn').disabled = true;
+        
+        let currentStep = 0;
+
+        function runStep() {
+            if (currentStep >= currentSolutionPath.length) {
+                isPlaying = false;
+                document.getElementById('play-btn').disabled = false;
+                renderSolutionList(-1);
+                return;
+            }
+
+            positions = currentSolutionPath[currentStep].s.map(Number);
+            renderPositions();
+
+            renderSolutionList(currentStep);
+            currentStep++;
+            
+            let sliderVal = parseInt(document.getElementById('speed-range').value);
+            let speedDelay = 4400 - sliderVal; 
+            
+            setTimeout(runStep, speedDelay);
+        }
+
+        runStep();
+    }
+
+    function saveCurrentPuzzle() {
+        const nameInput = document.getElementById('save-name-input');
+        const name = nameInput.value.trim();
+        if(!name) { alert('Bitte einen Namen für das Rätsel eingeben!'); return; }
+
+        let puzzles = JSON.parse(localStorage.getItem('gothic_puzzles') || '{}');
+        puzzles[name] = {
+            numSliders: numSliders,
+            initialPositions: initialPositions,
+            ruleMatrix: ruleMatrix
+        };
+        localStorage.setItem('gothic_puzzles', JSON.stringify(puzzles));
+        nameInput.value = '';
+        renderSavedPuzzles();
+    }
+
+    function loadPuzzle(name) {
+        if (isPlaying) return;
+        let puzzles = JSON.parse(localStorage.getItem('gothic_puzzles') || '{}');
+        let data = puzzles[name];
+        if(!data) return;
+
+        numSliders = data.numSliders;
+        initialPositions = [...data.initialPositions];
+        positions = [...initialPositions];
+        ruleMatrix = data.ruleMatrix;
+
+        renderSliderCountSelection();
+        renderAll();
+    }
+
+    function deletePuzzle(name) {
+        let puzzles = JSON.parse(localStorage.getItem('gothic_puzzles') || '{}');
+        delete puzzles[name];
+        localStorage.setItem('gothic_puzzles', JSON.stringify(puzzles));
+        renderSavedPuzzles();
+    }
+
+    function renderSavedPuzzles() {
+        const container = document.getElementById('saved-puzzles-list');
+        let puzzles = JSON.parse(localStorage.getItem('gothic_puzzles') || '{}');
+        let keys = Object.keys(puzzles);
+
+        if(keys.length === 0) {
+            container.innerHTML = '<div style="font-size:10px; color:#555; text-align:center; padding: 10px;">Keine gespeicherten Rätsel vorhanden.</div>';
+            return;
+        }
+
+        let html = '';
+        keys.forEach(k => {
+            html += `<div class="save-item">
+                        <span style="color:#ff3333; font-weight:bold; word-break:break-all;">${k}</span>
+                        <span style="flex-shrink: 0;">
+                            <button class="btn btn-small" onclick="loadPuzzle('${k}')">Laden</button>
+                            <button class="btn btn-small" style="background:#551111; color:#aaa;" onclick="deletePuzzle('${k}')">X</button>
+                        </span>
+                     </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    initApp();
+</script>
+</body>
+</html>
